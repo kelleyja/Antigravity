@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenHAB Humidity Dashboard</title>
+  <meta name="description" content="A premium, modern dashboard for tracking OpenHAB humidity measurements over time with interactive SVG graphs and historical analysis.">
+  
+  <!-- FOUC (Flash of Unstyled Content) Prevention Script -->
+  <meta name="color-scheme" content="light dark">
+  <script>
+    {
+      const savedTheme = localStorage.getItem("openhab_dashboard_theme");
+      if (savedTheme) {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+    }
+  </script>
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header>
+      <div class="logo-section">
+        <div class="logo-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2Z" stroke-dasharray="4 4"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <h1>Ambient Control</h1>
+          <p id="dashboard-subtitle">Humidity Analytics</p>
+        </div>
+      </div>
+      
+      <div class="header-controls">
+        <!-- Connection Status -->
+        <div id="connection-status" class="status-badge demo">
+          <span class="status-dot"></span>
+          <span class="status-text">Demo Mode</span>
+        </div>
+        
+        <!-- Theme Toggle -->
+        <button id="theme-toggle-btn" class="btn-icon theme-toggle" title="Toggle Theme" aria-label="Toggle Theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Sun Icon (default in light mode) -->
+            <path class="sun-icon" d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41" />
+            <!-- Moon Icon (for dark mode override) -->
+            <path class="moon-icon" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+        
+        <!-- Settings Toggle -->
+        <button id="open-settings-btn" class="btn-icon" title="Open Settings" aria-label="Open Settings" aria-haspopup="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+    
+    <!-- Main Content Area -->
+    <main class="dashboard-grid">
+      
+      <!-- Left Columns: Cards & Charts -->
+      <section class="main-content">
+        
+        <!-- KPI Cards Grid -->
+        <div class="kpi-container" aria-label="Key Performance Indicators">
+          
+          <div class="kpi-card primary">
+            <span class="kpi-label">Current Humidity</span>
+            <div class="kpi-value-container">
+              <span id="kpi-current" class="kpi-value">--</span>
+              <span class="kpi-unit">%</span>
+            </div>
+            <span id="kpi-trend" class="kpi-trend stable" aria-label="Trend: stable">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span class="trend-text">Stable</span>
+            </span>
+          </div>
+          
+          <div class="kpi-card">
+            <span class="kpi-label">Maximum</span>
+            <div class="kpi-value-container">
+              <span id="kpi-max" class="kpi-value">--</span>
+              <span class="kpi-unit">%</span>
+            </div>
+            <span class="kpi-trend" style="color: var(--text-muted);">In selected range</span>
+          </div>
+          
+          <div class="kpi-card">
+            <span class="kpi-label">Minimum</span>
+            <div class="kpi-value-container">
+              <span id="kpi-min" class="kpi-value">--</span>
+              <span class="kpi-unit">%</span>
+            </div>
+            <span class="kpi-trend" style="color: var(--text-muted);">In selected range</span>
+          </div>
+          
+          <div class="kpi-card">
+            <span class="kpi-label">Average</span>
+            <div class="kpi-value-container">
+              <span id="kpi-avg" class="kpi-value">--</span>
+              <span class="kpi-unit">%</span>
+            </div>
+            <span class="kpi-trend" style="color: var(--text-muted);">In selected range</span>
+          </div>
+          
+        </div>
+        
+        <!-- CORS/Warning Banner (Hidden by default, shown if CORS/connection fails) -->
+        <div id="cors-warning" class="warning-banner" style="display: none;" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <div>
+            <strong>Cross-Origin Request Blocked (CORS) or Connection Failed.</strong>
+            <p style="margin-top: 4px;">
+              The browser blocked requests to your OpenHAB server at <span class="openhab-configured-url"></span>. 
+              To fix this:
+              <ol style="margin-left: 20px; margin-top: 4px;">
+                <li>Place these files inside OpenHAB's <code>conf/html/</code> folder and access via <code>http://{openHAB_IP}:8080/static/index.html</code></li>
+                <li>Or enable CORS in OpenHAB (Settings &rarr; System Services &rarr; REST API &rarr; Allow CORS).</li>
+              </ol>
+            </p>
+          </div>
+        </div>
+
+        <!-- Main Chart Card -->
+        <div class="glass-card">
+          <div class="chart-header">
+            <div class="chart-title">
+              <h2 id="chart-item-label">Humidity Levels</h2>
+              <p id="chart-timeframe-description">Historical humidity chart</p>
+            </div>
+            
+            <div class="chart-controls" role="group" aria-label="Timeframe selector">
+              <button class="time-btn" data-hours="2">2H</button>
+              <button class="time-btn" data-hours="6">6H</button>
+              <button class="time-btn active" data-hours="24">24H</button>
+              <button class="time-btn" data-hours="168">7D</button>
+            </div>
+          </div>
+          
+          <!-- Chart Window -->
+          <div class="chart-wrapper">
+            <!-- Loading Indicator -->
+            <div id="chart-loading-overlay" class="chart-loader">
+              <div class="spinner" aria-hidden="true"></div>
+              <span>Fetching data from OpenHAB...</span>
+            </div>
+            
+            <!-- SVG Chart -->
+            <svg id="humidity-svg-chart" class="chart-svg" aria-hidden="true">
+              <defs>
+                <!-- Line Stroke Gradient -->
+                <linearGradient id="chart-gradient" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="hsl(var(--accent-hue), 90%, 48%)" />
+                  <stop offset="100%" stop-color="hsl(195, 90%, 50%)" />
+                </linearGradient>
+                
+                <!-- Area Fill Gradient -->
+                <linearGradient id="area-gradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="hsl(var(--accent-hue), 90%, 48%)" stop-opacity="0.25" />
+                  <stop offset="100%" stop-color="hsl(var(--accent-hue), 90%, 48%)" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+              
+              <!-- SVG elements will be dynamically generated by JS here -->
+            </svg>
+            
+            <!-- Floating interactive tooltip -->
+            <div id="chart-tooltip-el" class="chart-tooltip" role="tooltip">
+              <span class="chart-tooltip-time">--</span>
+              <span class="chart-tooltip-value">--%</span>
+            </div>
+          </div>
+          
+          <!-- Accessibility Data Toggle -->
+          <div style="margin-top: 24px; display: flex; justify-content: flex-end;">
+            <button id="toggle-table-btn" class="btn-secondary" aria-expanded="false" aria-controls="data-table-section">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px; height:16px;">
+                <path d="M3 3h18v18H3zM21 9H3M21 15H3M12 3v18"/>
+              </svg>
+              Show Data Table
+            </button>
+          </div>
+          
+          <!-- Semantic Data Table (Screen reader accessible, and togglable for visual users) -->
+          <section id="data-table-section" class="sr-table-container sr-only">
+            <h3 class="sr-only">Raw Humidity Data Points</h3>
+            <table id="data-points-table">
+              <thead>
+                <tr>
+                  <th scope="col">Timestamp</th>
+                  <th scope="col">Humidity (%)</th>
+                </tr>
+              </thead>
+              <tbody id="data-points-tbody">
+                <tr>
+                  <td colspan="2" style="text-align: center;">No data selected.</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          
+        </div>
+      </section>
+      
+    </main>
+    
+    <!-- Footer -->
+    <footer>
+      <p>OpenHAB Humidity Dashboard &bull; Designed with Vanilla HTML/CSS/JS</p>
+      <p style="margin-top: 4px;">To bypass CORS, copy these files to your OpenHAB server's <code>conf/html/</code> directory.</p>
+    </footer>
+    
+  </div>
+  
+  <!-- Slide-out Settings Drawer -->
+  <div id="settings-overlay-el" class="drawer-overlay" aria-hidden="true"></div>
+  <div id="settings-drawer-el" class="settings-drawer" role="dialog" aria-modal="true" aria-labelledby="settings-title" aria-hidden="true">
+    <button id="close-settings-btn" class="drawer-close" aria-label="Close settings">&times;</button>
+    
+    <div class="settings-header">
+      <h3 id="settings-title">Dashboard Settings</h3>
+      <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">Configure connection details to your OpenHAB instance.</p>
+    </div>
+    
+    <form id="settings-form" style="display: flex; flex-direction: column; gap: 18px;">
+      
+      <!-- Operation Mode -->
+      <div class="form-group">
+        <label for="config-mode">Operation Mode</label>
+        <select id="config-mode" required>
+          <option value="demo">Demo Mode (Simulated Data)</option>
+          <option value="live">Live OpenHAB Server</option>
+        </select>
+      </div>
+      
+      <!-- Server URL -->
+      <div class="form-group live-only-field">
+        <label for="config-url">OpenHAB Server URL</label>
+        <input type="url" id="config-url" placeholder="http://localhost:8080" value="http://localhost:8080">
+      </div>
+      
+      <!-- API Token -->
+      <div class="form-group live-only-field">
+        <label for="config-token">API Token (Optional)</label>
+        <input type="password" id="config-token" placeholder="oh.dashboard.xxxx..." autocomplete="current-password">
+      </div>
+      
+      <!-- Refresh Items Button & Selection -->
+      <div class="form-group live-only-field">
+        <label for="config-item">Humidity Item</label>
+        <div style="display: flex; gap: 8px;">
+          <select id="config-item" style="flex-grow: 1;">
+            <option value="">-- No Items Loaded --</option>
+          </select>
+          <button type="button" id="refresh-items-btn" class="btn-secondary" title="Fetch Items list from OpenHAB" style="padding: 10px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Persistence Service -->
+      <div class="form-group live-only-field">
+        <label for="config-persistence">Persistence Service ID</label>
+        <input type="text" id="config-persistence" placeholder="rrd4j (Leave blank for default)">
+      </div>
+      
+      <!-- Auto Refresh Interval -->
+      <div class="form-group">
+        <label for="config-refresh">Refresh Frequency</label>
+        <select id="config-refresh">
+          <option value="0">Manual Only</option>
+          <option value="30000">Every 30 Seconds</option>
+          <option value="60000">Every 1 Minute</option>
+          <option value="300000" selected>Every 5 Minutes</option>
+          <option value="600000">Every 10 Minutes</option>
+        </select>
+      </div>
+      
+      <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px;">
+        <button type="submit" class="btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          Save Configuration
+        </button>
+      </div>
+      
+    </form>
+    
+    <!-- Developer Diagnostics Panel -->
+    <div id="diagnostics-panel" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--card-border); display: none;">
+      <h4 style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em; display: block; margin-bottom: 8px;">Developer Diagnostics</h4>
+      <div style="background: light-dark(rgba(0,0,0,0.03), rgba(255,255,255,0.03)); border: 1px solid var(--card-border); border-radius: var(--border-radius-sm); padding: 12px; font-family: monospace; font-size: 0.7rem; display: flex; flex-direction: column; gap: 8px; overflow-x: auto; max-height: 250px;">
+        <div><strong>URL:</strong> <span id="diag-url" style="word-break: break-all; color: var(--accent-color);">--</span></div>
+        <div><strong>Status:</strong> <span id="diag-status" style="font-weight: 600;">--</span></div>
+        <div><strong>Points Parsed:</strong> <span id="diag-count" style="font-weight: 600;">--</span></div>
+        <div><strong>Raw Response:</strong></div>
+        <pre id="diag-response" style="margin: 0; white-space: pre-wrap; word-break: break-all; font-size: 0.65rem; color: var(--text-secondary); max-height: 120px; overflow-y: auto;">--</pre>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
